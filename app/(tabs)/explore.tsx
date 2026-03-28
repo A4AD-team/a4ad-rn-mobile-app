@@ -1,112 +1,237 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
+import { useState, useMemo } from 'react';
+import { View, TextInput, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useSearchProfiles, useSearchPosts } from '@/api/hooks';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import type { Profile, Post } from '@/types/api';
 
-export default function TabTwoScreen() {
+export default function ExploreScreen() {
+  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'all' | 'profiles' | 'posts'>('all');
+  const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme() ?? 'light';
+  const colors = Colors[colorScheme];
+  const themedStyles = useMemo(() => getStyles(colors), [colorScheme]);
+
+  const { data: profilesData, isLoading: profilesLoading } = useSearchProfiles(query);
+  const { data: postsData, isLoading: postsLoading } = useSearchPosts(query);
+
+  const isLoading = profilesLoading || postsLoading;
+
+  const renderProfile = ({ item }: { item: Profile }) => (
+    <TouchableOpacity
+      style={themedStyles.resultCard}
+      onPress={() => router.push(`/profile/${item.username}`)}
+    >
+      <View style={themedStyles.avatar}>
+        <ThemedText style={themedStyles.avatarText}>
+          {item.username.charAt(0).toUpperCase()}
+        </ThemedText>
+      </View>
+      <View style={themedStyles.resultInfo}>
+        <ThemedText type="defaultSemiBold">{item.username}</ThemedText>
+        <ThemedText style={themedStyles.resultMeta}>{item.postCount} posts</ThemedText>
+      </View>
+    </TouchableOpacity>
+  );
+
+  const renderPost = ({ item }: { item: Post }) => (
+    <TouchableOpacity
+      style={themedStyles.resultCard}
+      onPress={() => router.push(`/post/${item.id}`)}
+    >
+      <View style={themedStyles.resultInfo}>
+        <ThemedText type="defaultSemiBold">{item.title}</ThemedText>
+        <ThemedText numberOfLines={1} style={themedStyles.resultMeta}>
+          by {item.authorUsername}
+        </ThemedText>
+        <ThemedText numberOfLines={2} style={themedStyles.resultContent}>
+          {item.content}
+        </ThemedText>
+      </View>
+    </TouchableOpacity>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
+    <ThemedView style={themedStyles.container}>
+      <View style={themedStyles.searchContainer}>
+        <TextInput
+          style={themedStyles.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search profiles and posts..."
+          placeholderTextColor="#999"
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
+      </View>
+
+      {query.length > 0 && (
+        <View style={themedStyles.tabs}>
+          <TouchableOpacity
+            style={[themedStyles.tab, activeTab === 'all' && themedStyles.tabActive]}
+            onPress={() => setActiveTab('all')}
+          >
+            <ThemedText style={activeTab === 'all' ? themedStyles.tabTextActive : undefined}>
+              All
             </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[themedStyles.tab, activeTab === 'profiles' && themedStyles.tabActive]}
+            onPress={() => setActiveTab('profiles')}
+          >
+            <ThemedText style={activeTab === 'profiles' ? themedStyles.tabTextActive : undefined}>
+              Profiles
+            </ThemedText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[themedStyles.tab, activeTab === 'posts' && themedStyles.tabActive]}
+            onPress={() => setActiveTab('posts')}
+          >
+            <ThemedText style={activeTab === 'posts' ? themedStyles.tabTextActive : undefined}>
+              Posts
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {isLoading ? (
+        <View style={themedStyles.loadingContainer}>
+          <ActivityIndicator size="large" />
+        </View>
+      ) : query.length === 0 ? (
+        <View style={themedStyles.emptyContainer}>
+          <ThemedText type="title">Explore</ThemedText>
+          <ThemedText style={themedStyles.emptyText}>
+            Search for users and posts
+          </ThemedText>
+        </View>
+      ) : (
+        <>
+          {(activeTab === 'all' || activeTab === 'profiles') && profilesData?.results && (
+            <FlatList
+              data={activeTab === 'profiles' ? profilesData.results : profilesData.results.slice(0, 5)}
+              keyExtractor={(item) => item.id}
+              renderItem={renderProfile}
+              contentContainerStyle={themedStyles.list}
+              ListHeaderComponent={
+                (activeTab === 'all' && profilesData?.results.length) ? (
+                  <ThemedText type="defaultSemiBold" style={themedStyles.sectionHeader}>
+                    Profiles
+                  </ThemedText>
+                ) : null
+              }
+            />
+          )}
+          
+          {(activeTab === 'all' || activeTab === 'posts') && postsData && (
+            <FlatList
+              data={activeTab === 'posts' ? postsData : postsData.slice(0, 5)}
+              keyExtractor={(item) => item.id.toString()}
+              renderItem={renderPost}
+              contentContainerStyle={themedStyles.list}
+              ListHeaderComponent={
+                activeTab === 'all' && postsData?.length ? (
+                  <ThemedText type="defaultSemiBold" style={themedStyles.sectionHeader}>
+                    Posts
+                  </ThemedText>
+                ) : null
+              }
+            />
+          )}
+        </>
+      )}
+    </ThemedView>
   );
 }
 
-const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+const getStyles = (colors: typeof Colors.light) => StyleSheet.create({
+  container: {
+    flex: 1,
   },
-  titleContainer: {
+  searchContainer: {
+    padding: 12,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: colors.tabIconDefault,
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: colors.tabIconDefault + '22',
+  },
+  tabs: {
     flexDirection: 'row',
+    paddingHorizontal: 12,
     gap: 8,
+  },
+  tab: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: colors.tabIconDefault + '33',
+  },
+  tabActive: {
+    backgroundColor: colors.tint,
+  },
+  tabTextActive: {
+    color: '#fff',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyText: {
+    opacity: 0.6,
+  },
+  list: {
+    padding: 12,
+  },
+  sectionHeader: {
+    marginBottom: 12,
+  },
+  resultCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.tabIconDefault + '22',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 8,
+    gap: 12,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.tint,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontSize: 20,
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  resultInfo: {
+    flex: 1,
+  },
+  resultMeta: {
+    fontSize: 12,
+    opacity: 0.6,
+  },
+  resultContent: {
+    marginTop: 4,
+    fontSize: 14,
+    opacity: 0.8,
   },
 });

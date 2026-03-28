@@ -3,6 +3,8 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
+import { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -18,4 +20,11 @@ export function useThemeColor(
   } else {
     return Colors[theme][colorName];
   }
+}
+
+export function useThemedStyles<T extends StyleSheet.NamedStyles<T>>(
+  styleCreator: (colors: typeof Colors.light) => T
+) {
+  const theme = useColorScheme() ?? 'light';
+  return useMemo(() => styleCreator(Colors[theme]), [theme, styleCreator]);
 }
